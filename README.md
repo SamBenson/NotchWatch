@@ -8,7 +8,7 @@ NotchWatch is a tiny, native macOS menu-bar-less app that lives in the notch. Wh
 - 🔵 **Needs input** — Claude is asking you something.
 - Click a toast to **focus the terminal** running that session.
 - Hover to keep toasts open while you read; they auto-dismiss after 10s otherwise.
-- Background app — no Dock icon, no menu bar item. Just the notch.
+- Lives in the menu bar (a small bell icon) with **Open at Login** and **Quit** — otherwise stays out of the way in the notch.
 
 Works on any Mac (the toasts render at the top-center of the screen even without a physical notch).
 
@@ -20,7 +20,9 @@ Works on any Mac (the toasts render at the top-center of the screen even without
 2. Unzip and drag **NotchWatch.app** to your `Applications` folder.
 3. Open it. The build is signed and notarized by Apple, so it launches without warnings.
 
-To start it automatically at login: **System Settings → General → Login Items → +** and add NotchWatch.
+NotchWatch adds itself to your login items on first launch so it's there every time you log in. Toggle this any time from the menu bar bell icon (**Open at Login**) or in **System Settings → General → Login Items**.
+
+**To quit it:** click the menu bar bell icon → **Quit NotchWatch**.
 
 ### Option B — Build from source
 

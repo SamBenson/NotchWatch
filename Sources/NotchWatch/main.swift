@@ -5,6 +5,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let events = EventWatcher()
     private let ui = UIState()
+    private var menuBar: MenuBarController!
     private var panel: NotchPanel!
     private var metrics = NotchMetrics.current()
 
@@ -17,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Installer.run()    // first-run: write emit.sh + merge hooks (idempotent)
+        menuBar = MenuBarController()   // status item: Open at Login / Quit
 
         events.onEvent = { [weak self] event in self?.handle(event) }
         events.start()

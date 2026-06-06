@@ -8,6 +8,7 @@ let package = Package(
         .executableTarget(
             name: "NotchWatch",
             path: "Sources/NotchWatch",
+            resources: [.process("Resources")],
             swiftSettings: [
                 .swiftLanguageMode(.v5)
             ]

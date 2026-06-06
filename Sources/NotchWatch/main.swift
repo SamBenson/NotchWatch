@@ -5,9 +5,13 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let events = EventWatcher()
     private let ui = UIState()
+    private let mascot = MascotPlayer()
     private var menuBar: MenuBarController!
     private var panel: NotchPanel!
     private var metrics = NotchMetrics.current()
+    private let peekChance = 0.35   // odds the mascot peeks on a given toast
+    private let peekDelay: TimeInterval = 0.45   // let the panel finish opening first
+    private var peekArmed = false   // peek requested; keep the panel open through it
 
     private var items: [ToastItem] = []                 // newest first
     private var timers: [String: Timer] = [:]           // per-session expiry
@@ -24,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         events.start()
 
         panel = NotchPanel(metrics: metrics, expandedSize: maxSize())
-        let content = NotchContentView(ui: ui, metrics: metrics) { [weak self] item in
+        let content = NotchContentView(ui: ui, mascot: mascot, metrics: metrics) { [weak self] item in
             self?.focus(item)
         }
         let host = HoverHostingView(rootView: content)
@@ -33,6 +37,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.contentView = host
 
         apply(animated: false)
+    }
+
+    /// Open the panel, then (after it has settled) start the mascot animation so it
+    /// doesn't begin mid-stride while the panel is still sliding open.
+    private func triggerPeek() {
+        guard !mascot.isPlaying, !peekArmed else { return }
+        peekArmed = true
+        apply()   // bring the panel up first
+        Timer.scheduledTimer(withTimeInterval: peekDelay, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.mascot.play { [weak self] in self?.peekArmed = false; self?.apply() }
+                self.apply()
+            }
+        }
     }
 
     // MARK: Events → toasts
@@ -61,6 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         items.insert(item, at: 0)
         scheduleExpiry(for: item.sessionId)
         apply()
+        if Double.random(in: 0..<1) < peekChance {
+            triggerPeek()
+        }
     }
 
     private func scheduleExpiry(for sessionId: String) {
@@ -125,8 +147,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func apply(animated: Bool = true) {
         ui.items = items
 
+        let peeking = mascot.isPlaying || peekArmed
         let target = frame(for: size(forCount: items.count))
-        if items.isEmpty {
+        if items.isEmpty && !peeking {
             // Retract to the notch, then hide entirely.
             animate(to: target, animated: animated && panel.isVisible) { [weak self] in
                 self?.panel.orderOut(nil)
@@ -152,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Geometry
 
-    private var panelWidth: CGFloat { max(560, metrics.notchWidth + 360) }
+    private var panelWidth: CGFloat { max(400, metrics.notchWidth + 240) }
 
     private func size(forCount count: Int) -> CGSize {
         guard count > 0 else {
